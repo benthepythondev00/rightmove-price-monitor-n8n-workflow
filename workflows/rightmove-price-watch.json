@@ -1,0 +1,383 @@
+{
+  "name": "Watch Rightmove UK rents and price drops with Slack and Sheets",
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -480
+      ],
+      "parameters": {
+        "width": 640,
+        "height": 460,
+        "content": "## Daily Rightmove rent and price watch\n\nRuns the [Rightmove Rent & Price Change Monitor](https://apify.com/benthepythondev/rightmove-price-monitor) Actor on a schedule with `onlyChanges: true`, then sends `new`, `price_drop`, `price_increase` and `removed` events to Slack with optional Google Sheets rows.\n\n**Who it is for:** UK renters, buy-to-let investors, letting agents, relocation agents and property analysts watching Rightmove listings by town, postcode or pasted search URL.\n\n**How it works:** edit the watch settings, attach an Apify token, run once to seed a free baseline (`firstRunMode: seedOnly`), then activate the daily schedule. Change detection state lives in the Actor's named `rightmove-price-monitor-state` Key-Value Store, keyed by `monitorId`, so n8n static data is not used.\n\n**Requirements:** an Apify API token in a Header Auth credential named `Authorization: Bearer YOUR_APIFY_TOKEN`. Replace the Slack webhook and Google Sheet placeholders before activating.\n\nCosts come from Apify pay-per-event billing on the Actor page. On 19 December 2026 the Store page listed the Actor from $1.60 per 1,000 results; active Free plan events were $0.00005 per run start and $0.002 per emitted listing, changing on 25 December 2026 to $0.005 per run start and $0.0015 per emitted event. `seedOnly` baselines, unchanged listings with `onlyChanges: true`, and `no_results` markers are not charged per listing."
+      }
+    },
+    {
+      "name": "Configure monitoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -480
+      ],
+      "parameters": {
+        "width": 360,
+        "height": 440,
+        "content": "### 1. Configure monitoring\nEdit **Set watch settings**.\n\n- `locations`: UK towns, cities, postcodes, outcodes or Rightmove IDs separated by commas or new lines, up to 20.\n- `searchUrls`: optional pasted rightmove.co.uk search URLs separated by new lines or semicolons, up to 20.\n- `listingType`: `rent` or `sale`.\n- `maxListings`: scanned per location or URL, 1 to 2000.\n- `minPrice`, `maxPrice`, `minBeds`, `maxBeds`: `0` means no bound.\n- `monitorId`: stable watch name; reuse it on every run.\n- `eventTypes`: any of `new`, `price_drop`, `price_increase`, `removed`.\n- `minPriceDropPct`: minimum cut for `price_drop` alerts, 0 to 99.\n- `firstRunMode`: `seedOnly` saves the first baseline with no listing charges."
+      }
+    },
+    {
+      "name": "Daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -440,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set watch settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rmw000000001",
+              "name": "locations",
+              "value": "Manchester",
+              "type": "string"
+            },
+            {
+              "id": "rmw000000002",
+              "name": "searchUrls",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "rmw000000003",
+              "name": "listingType",
+              "value": "rent",
+              "type": "string"
+            },
+            {
+              "id": "rmw000000004",
+              "name": "maxListings",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "rmw000000005",
+              "name": "minPrice",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "rmw000000006",
+              "name": "maxPrice",
+              "value": 2500,
+              "type": "number"
+            },
+            {
+              "id": "rmw000000007",
+              "name": "minBeds",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "rmw000000008",
+              "name": "maxBeds",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "rmw000000009",
+              "name": "monitorId",
+              "value": "manchester-2bed-rent",
+              "type": "string"
+            },
+            {
+              "id": "rmw000000010",
+              "name": "eventTypes",
+              "value": "new,price_drop,removed",
+              "type": "string"
+            },
+            {
+              "id": "rmw000000011",
+              "name": "minPriceDropPct",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "rmw000000012",
+              "name": "trackRemoved",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "rmw000000013",
+              "name": "firstRunMode",
+              "value": "seedOnly",
+              "type": "string"
+            },
+            {
+              "id": "rmw000000014",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        360,
+        -480
+      ],
+      "parameters": {
+        "width": 320,
+        "height": 260,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run Rightmove Price Monitor**. Never paste a token into the JSON export. The Actor needs no Rightmove login, cookie or Rightmove API key."
+      }
+    },
+    {
+      "name": "Build monitor input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        40,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const config = $('Set watch settings').first().json;\nconst clean = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst dedupe = (items) => {\n  const seen = new Set();\n  const out = [];\n  for (const item of items) {\n    if (seen.has(item)) continue;\n    seen.add(item);\n    out.push(item);\n  }\n  return out;\n};\nconst splitList = (value, pattern) => clean(value).split(pattern).map((part) => part.trim()).filter(Boolean);\nconst toInt = (value, label, min, max, fallback) => {\n  if (value === null || value === undefined || value === '') return fallback;\n  if (typeof value === 'boolean') throw new Error(label + ' must be an integer between ' + min + ' and ' + max);\n  const n = Number(value);\n  if (!Number.isInteger(n) || n < min || n > max) throw new Error(label + ' must be an integer between ' + min + ' and ' + max);\n  return n;\n};\nconst toNumber = (value, label, min, max, fallback) => {\n  if (value === null || value === undefined || value === '') return fallback;\n  if (typeof value === 'boolean') throw new Error(label + ' must be a number between ' + min + ' and ' + max);\n  const n = Number(value);\n  if (!Number.isFinite(n) || n < min || n > max) throw new Error(label + ' must be a number between ' + min + ' and ' + max);\n  return n;\n};\nconst toBool = (value, label, fallback) => {\n  if (value === true || value === false) return value;\n  const lowered = clean(value).toLowerCase();\n  if (lowered === '') return fallback;\n  if (['true', '1', 'yes'].includes(lowered)) return true;\n  if (['false', '0', 'no'].includes(lowered)) return false;\n  throw new Error(label + ' must be true or false');\n};\nconst listingType = clean(config.listingType || 'rent').toLowerCase();\nif (!['rent', 'sale'].includes(listingType)) throw new Error('listingType must be rent or sale');\nconst locations = dedupe(splitList(config.locations, /[\\n,;]/));\nif (locations.length > 20) throw new Error('At most 20 locations per run');\nconst searchUrls = dedupe(splitList(config.searchUrls, /[\\n;]/));\nif (searchUrls.length > 20) throw new Error('At most 20 search URLs per run');\nfor (const url of searchUrls) {\n  if (!/^https?:\\/\\//i.test(url) || !/rightmove\\.co\\.uk/i.test(url)) throw new Error('searchUrls must be rightmove.co.uk URLs, got: ' + url);\n}\nif (!locations.length && !searchUrls.length) throw new Error('Set at least one location or search URL');\nconst maxListings = toInt(config.maxListings, 'maxListings', 1, 2000, 50);\nconst minPrice = toInt(config.minPrice, 'minPrice', 0, 100000000, 0);\nconst maxPrice = toInt(config.maxPrice, 'maxPrice', 0, 100000000, 2500);\nconst minBeds = toInt(config.minBeds, 'minBeds', 0, 10, 2);\nconst maxBeds = toInt(config.maxBeds, 'maxBeds', 0, 10, 0);\nif (maxPrice > 0 && maxPrice < minPrice) throw new Error('maxPrice must be 0 or greater than or equal to minPrice');\nif (maxBeds > 0 && maxBeds < minBeds) throw new Error('maxBeds must be 0 or greater than or equal to minBeds');\nconst monitorId = clean(config.monitorId);\nif (monitorId.length > 80) throw new Error('monitorId must be 80 characters or fewer');\nconst ALLOWED_EVENTS = ['new', 'price_drop', 'price_increase', 'removed'];\nconst rawEvents = splitList(config.eventTypes, /[\\s,;]+/).map((value) => value.toLowerCase());\nif (!rawEvents.length) throw new Error('Set at least one event type');\nfor (const value of rawEvents) {\n  if (!ALLOWED_EVENTS.includes(value)) throw new Error('Unknown event type: ' + value);\n}\nconst eventTypes = ALLOWED_EVENTS.filter((event) => rawEvents.includes(event));\nconst minPriceDropPct = toNumber(config.minPriceDropPct, 'minPriceDropPct', 0, 99, 5);\nconst trackRemoved = toBool(config.trackRemoved, 'trackRemoved', true);\nconst rawFirstRun = clean(config.firstRunMode || 'seedOnly');\nconst firstRunMode = rawFirstRun.toLowerCase() === 'emital' ? 'emitAll' : (rawFirstRun.toLowerCase() === 'seedonly' ? 'seedOnly' : rawFirstRun);\nif (!['emitAll', 'seedOnly'].includes(firstRunMode)) throw new Error('firstRunMode must be emitAll or seedOnly');\nconst actorInput = {\n  locations,\n  searchUrls,\n  listingType,\n  sortBy: 'newest',\n  maxListings,\n  minPrice,\n  maxPrice,\n  minBeds,\n  maxBeds,\n  monitorId,\n  onlyChanges: true,\n  firstRunMode,\n  eventTypes,\n  minPriceDropPct,\n  trackRemoved,\n};\nreturn [{\n  json: {\n    actorInput,\n    monitorId,\n    listingType,\n    eventTypes,\n    slackWebhookUrl: clean(config.slackWebhookUrl),\n  },\n}];"
+      }
+    },
+    {
+      "name": "Run Rightmove Price Monitor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/benthepythondev~rightmove-price-monitor/run-sync-get-dataset-items?timeout=300&format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json.actorInput) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Detect changes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -480
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 300,
+        "content": "### 3. Format change alerts\nThe Actor keeps the listing snapshot in `rightmove-price-monitor-state` and emits only `new`, `price_drop`, `price_increase` and `removed` rows when `onlyChanges` is true. The Code node ignores `status: no_results` markers, deduplicates rows by listing id or URL, sorts price drops by largest cut first, then new listings, price increases and removals, and builds the Slack digest. An empty result or a `seedOnly` baseline returns no items, so Slack and Sheets are skipped."
+      }
+    },
+    {
+      "name": "Build change digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const settings = $('Build monitor input').first().json;\nconst items = $input.all();\nconst clean = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst toIntOrNull = (value) => {\n  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;\n  const n = Number(value);\n  return Number.isFinite(n) ? Math.trunc(n) : null;\n};\nconst toNumOrNull = (value) => {\n  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;\n  const n = Number(value);\n  return Number.isFinite(n) ? n : null;\n};\nconst asList = (value) => Array.isArray(value) ? value.map((item) => clean(item)).filter(Boolean) : [];\nconst PRIORITY = { price_drop: 0, new: 1, price_increase: 2, removed: 3 };\nconst rawRows = [];\nfor (let i = 0; i < items.length; i++) {\n  const entry = items[i].json;\n  let list = [];\n  if (Array.isArray(entry)) list = entry;\n  else if (entry && Array.isArray(entry.items)) list = entry.items;\n  else if (entry && Array.isArray(entry.data)) list = entry.data;\n  else if (entry && typeof entry === 'object') list = [entry];\n  for (const row of list) {\n    if (row && typeof row === 'object') rawRows.push(row);\n  }\n}\nconst candidates = new Map();\nfor (const row of rawRows) {\n  if (row.status === 'no_results') continue;\n  const listingId = clean(row.listing_id);\n  const url = clean(row.url);\n  if (!listingId && !url) continue;\n  const eventType = clean(row.event_type).toLowerCase() || 'new';\n  if (!(eventType in PRIORITY)) continue;\n  const key = listingId || url;\n  if (candidates.has(key)) continue;\n  candidates.set(key, {\n    listing_id: listingId,\n    event_type: eventType,\n    address: clean(row.address),\n    price: toNumOrNull(row.price),\n    previous_price: toNumOrNull(row.previous_price),\n    price_change: toNumOrNull(row.price_change),\n    price_change_pct: toNumOrNull(row.price_change_pct),\n    price_currency: clean(row.price_currency) || 'GBP',\n    price_display: clean(row.price_display),\n    price_display_secondary: clean(row.price_display_secondary),\n    price_frequency: clean(row.price_frequency),\n    price_qualifier: clean(row.price_qualifier),\n    beds: toIntOrNull(row.beds),\n    baths: toIntOrNull(row.baths),\n    property_type: clean(row.property_type),\n    availability: clean(row.availability),\n    let_available_date: clean(row.let_available_date),\n    days_on_market: toIntOrNull(row.days_on_market),\n    first_visible_date: clean(row.first_visible_date),\n    listing_update_reason: clean(row.listing_update_reason),\n    listing_update_date: clean(row.listing_update_date),\n    added_or_reduced: clean(row.added_or_reduced),\n    url,\n    agent: clean(row.agent),\n    agent_phone: clean(row.agent_phone),\n    latitude: toNumOrNull(row.latitude),\n    longitude: toNumOrNull(row.longitude),\n    image: clean(row.image),\n    num_images: toIntOrNull(row.num_images),\n    listing_type: clean(row.listing_type),\n    search_location: clean(row.search_location),\n    changed_fields: asList(row.changed_fields),\n    first_seen_at: clean(row.first_seen_at),\n    last_seen_at: clean(row.last_seen_at),\n    detected_at: clean(row.detected_at),\n    monitor_id: clean(row.monitor_id),\n    source: clean(row.source) || 'Rightmove Rent & Price Change Monitor',\n  });\n}\nif (!candidates.size) return [];\nconst changes = Array.from(candidates.values());\nconst cmpStr = (a, b) => (a < b ? -1 : (a > b ? 1 : 0));\nchanges.sort((a, b) => {\n  const priorityDiff = PRIORITY[a.event_type] - PRIORITY[b.event_type];\n  if (priorityDiff !== 0) return priorityDiff;\n  if (a.event_type === 'price_drop' && b.event_type === 'price_drop') {\n    const pctDiff = (a.price_change_pct === null ? 0 : a.price_change_pct) - (b.price_change_pct === null ? 0 : b.price_change_pct);\n    if (pctDiff !== 0) return pctDiff;\n  }\n  const aPrice = a.price === null ? Number.POSITIVE_INFINITY : a.price;\n  const bPrice = b.price === null ? Number.POSITIVE_INFINITY : b.price;\n  if (aPrice !== bPrice) return aPrice - bPrice;\n  const addrDiff = cmpStr(clean(a.address).toLowerCase(), clean(b.address).toLowerCase());\n  if (addrDiff !== 0) return addrDiff;\n  return cmpStr(clean(a.listing_id), clean(b.listing_id));\n});\nconst counts = { new: 0, price_drop: 0, price_increase: 0, removed: 0 };\nfor (const row of changes) counts[row.event_type] += 1;\nconst listingType = clean(changes[0].listing_type || settings.listingType || 'rent').toLowerCase();\nconst label = ['rent', 'sale'].includes(listingType) ? listingType : 'rent';\nconst plurals = {\n  price_drop: ['price drop', 'price drops'],\n  new: ['new', 'new'],\n  price_increase: ['price increase', 'price increases'],\n  removed: ['removed', 'removed'],\n};\nconst parts = [];\nfor (const event of ['price_drop', 'new', 'price_increase', 'removed']) {\n  const count = counts[event];\n  if (!count) continue;\n  parts.push(count + ' ' + plurals[event][count === 1 ? 0 : 1]);\n}\nconst subject = 'Rightmove ' + label + ' watch: ' + parts.join(', ');\nconst symbols = { GBP: '£', USD: '$', EUR: '€' };\nconst fmtMoney = (currency, value, frequency) => {\n  if (value === null || value === undefined) return '?';\n  const code = clean(currency || 'GBP').toUpperCase();\n  const symbol = symbols[code] || (code + ' ');\n  const number = Number(value);\n  const text = Number.isInteger(number)\n    ? number.toLocaleString('en-GB')\n    : number.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\n  const suffix = frequency === 'monthly' ? ' pcm' : (frequency === 'weekly' ? ' pw' : '');\n  return symbol + text + suffix;\n};\nconst eventLine = (row) => {\n  const currency = row.price_currency || 'GBP';\n  const frequency = clean(row.price_frequency).toLowerCase();\n  if (row.event_type === 'price_drop' || row.event_type === 'price_increase') {\n    const previous = fmtMoney(currency, row.previous_price, frequency);\n    const current = fmtMoney(currency, row.price, frequency);\n    const extras = [];\n    if (row.price_change !== null) {\n      const sign = row.price_change < 0 ? '-' : '+';\n      extras.push(sign + fmtMoney(currency, Math.abs(row.price_change), ''));\n    }\n    if (row.price_change_pct !== null) {\n      extras.push((row.price_change_pct >= 0 ? '+' : '') + Number(row.price_change_pct).toFixed(2) + '%');\n    }\n    let status = row.event_type + ': ' + previous + ' -> ' + current;\n    if (extras.length) status += ' (' + extras.join(', ') + ')';\n    return status;\n  }\n  if (row.event_type === 'removed') {\n    const last = row.previous_price === null ? row.price : row.previous_price;\n    return 'removed: last price ' + fmtMoney(currency, last, frequency);\n  }\n  return 'new: ' + fmtMoney(currency, row.price, frequency);\n};\nconst lines = changes.map((row, index) => {\n  const title = row.address || ('Listing ' + (row.listing_id || 'unknown'));\n  const block = [(index + 1) + '. ' + title + ' (' + eventLine(row) + ')'];\n  const meta = [];\n  if (row.property_type) meta.push(row.property_type);\n  if (row.beds !== null) meta.push(row.beds + ' bed');\n  if (row.baths !== null) meta.push(row.baths + ' bath');\n  if (row.availability) meta.push(row.availability);\n  if (row.days_on_market !== null) meta.push(row.days_on_market + ' days on market');\n  if (row.agent) meta.push('agent ' + row.agent);\n  if (row.search_location) meta.push(row.search_location);\n  if (meta.length) block.push(meta.join(' | '));\n  const changed = row.changed_fields.filter((field) => field !== 'price');\n  if (changed.length) block.push('changed: ' + changed.join(', '));\n  if (row.url) block.push(row.url);\n  return block.join('\\n');\n});\nconst digest = lines.join('\\n\\n') + '\\n\\nPowered by https://apify.com/benthepythondev/rightmove-price-monitor';\nreturn [{\n  json: {\n    count: changes.length,\n    price_drop_count: counts.price_drop,\n    new_count: counts.new,\n    price_increase_count: counts.price_increase,\n    removed_count: counts.removed,\n    subject,\n    digest,\n    slackWebhookUrl: clean(settings.slackWebhookUrl),\n    listings: changes,\n  },\n}];"
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split listing rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        800,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "listings",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1060,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Rightmove Listings"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -480
+      ],
+      "parameters": {
+        "width": 320,
+        "height": 240,
+        "content": "### 4. Deliver the digest\nReplace the Slack webhook URL in **Set watch settings** and the Google Sheet ID on **Append to Google Sheets**. Both destinations receive the same change rows. When a run finds no changes, or the first run only seeds the baseline, the Code node returns no items and both delivery nodes are skipped."
+      }
+    }
+  ],
+  "connections": {
+    "Daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Set watch settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set watch settings": {
+      "main": [
+        [
+          {
+            "node": "Build monitor input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build monitor input": {
+      "main": [
+        [
+          {
+            "node": "Run Rightmove Price Monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Rightmove Price Monitor": {
+      "main": [
+        [
+          {
+            "node": "Build change digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build change digest": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split listing rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split listing rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "rightmove-price-watch-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,23 @@
+Rightmove rent watch: 5 new
+
+1. HENBURY STREET, Manchester, M14 (new: £170 pw)
+House Share | 3 bed | 2 bath | available_from:2027-07-01 | 4429 days on market | agent beehiveliving | Manchester, Greater Manchester
+https://www.rightmove.co.uk/properties/46730965
+
+2. Scarsdale Road, Manchester, M14 (new: £767 pcm)
+House Share | 1 bed | 3 bath | available_from:2026-12-19 | 0 days on market | agent OpenRent | Manchester, Greater Manchester
+https://www.rightmove.co.uk/properties/96612861
+
+3. Broadside, M4 (new: £1,457 pcm)
+Flat | 2 bed | 1 bath | available_from:2025-04-08 | 0 days on market | agent Home Made | Manchester, Greater Manchester
+https://www.rightmove.co.uk/properties/96612846
+
+4. Kampus, 44 Aytoun Street, M1 (new: £1,560 pcm)
+Apartment | 1 bed | 1 bath | price_reduced | 0 days on market | agent Property Sense (GPM PRINCIPAL BRANCH) | Manchester, Greater Manchester
+https://www.rightmove.co.uk/properties/96612912
+
+5. 1 Rochdale Road, Manchester, M4 (new: £1,663 pcm)
+Apartment | 1 bed | 1 bath | available_from:2027-01-07 | 0 days on market | agent Property Sense (GPM PRINCIPAL BRANCH) | Manchester, Greater Manchester
+https://www.rightmove.co.uk/properties/96612915
+
+Powered by https://apify.com/benthepythondev/rightmove-price-monitor

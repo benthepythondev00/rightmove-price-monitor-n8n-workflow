@@ -1,0 +1,34 @@
+# Rightmove UK Rent and Price Drop Watch with n8n
+
+> Importable n8n workflow and GitHub Action that run the Rightmove Rent & Price Change Monitor Apify Actor on a schedule for UK towns, postcodes or pasted Rightmove search URLs, then send new listings, price drops, price increases and removed properties to Slack with optional Google Sheets rows.
+
+## Key facts
+
+- Workflow file: `workflows/rightmove-price-watch.json`
+- Actor: https://apify.com/benthepythondev/rightmove-price-monitor
+- Business: apify, publisher benthepythondev
+- Purpose: monitor Rightmove UK rental and for-sale listings by location or search URL and report new, price_drop, price_increase and removed events across runs
+- Settings: locations (up to 20), searchUrls (up to 20), listingType (rent or sale), maxListings (1 to 2000), minPrice, maxPrice, minBeds, maxBeds, monitorId, eventTypes, minPriceDropPct (0 to 99), trackRemoved, firstRunMode (seedOnly or emitAll), slackWebhookUrl
+- Outputs: listing_id, event_type, address, price, previous_price, price_change, price_change_pct, price_currency, price_display, price_display_secondary, price_frequency, price_qualifier, beds, baths, property_type, availability, let_available_date, days_on_market, first_visible_date, listing_update_reason, listing_update_date, added_or_reduced, url, agent, agent_phone, latitude, longitude, image, num_images, listing_type, search_location, changed_fields, first_seen_at, last_seen_at, detected_at, monitor_id, source
+- Change detection: the Actor stores each listing in the named `rightmove-price-monitor-state` Key-Value Store keyed by monitorId, retains up to 5,000 listings for 90 days, and emits only new, price_drop, price_increase and removed events when onlyChanges is true. The workflow does not use n8n static data. Removed events fire only on complete non-truncated scans. Unchanged listings, seedOnly baselines and no_results markers are not charged per listing.
+- Deliveries: Slack incoming webhook, Google Sheets append, or JSON and digest files from the GitHub Action
+- Credentials: one Apify API token in a Header Auth credential. No Rightmove login, cookie, Rightmove API key, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 19 December 2026 the Store page listed the Actor from $1.60 per 1,000 results. Active Free plan events on that date were $0.00005 per run start and $0.002 per emitted listing. From 25 December 2026 the scheduled Free plan events are $0.005 per run start and $0.0015 per emitted monitor-event, with Bronze $0.00135, Silver $0.001275 and Gold $0.0012 per event.
+- Data source: Rightmove (rightmove.co.uk) public UK property listings. The workflow wraps the maintained Apify Actor and does not call Rightmove directly. Rightmove's site footer states: "Rightmove prohibits the scraping of its content." Use the Actor in line with Rightmove's terms and UK data-protection rules.
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/rightmove-price-monitor-n8n-workflow/blob/main/README.md): setup, watch settings, outputs, change detection, cost and FAQ
+- [rightmove-price-watch.json](https://github.com/benthepythondev00/rightmove-price-monitor-n8n-workflow/blob/main/workflows/rightmove-price-watch.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/rightmove-price-monitor-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_rightmove_watch.py](https://github.com/benthepythondev00/rightmove-price-monitor-n8n-workflow/blob/main/scripts/run_rightmove_watch.py): standard-library Python runner
+- [real-run.json](https://github.com/benthepythondev00/rightmove-price-monitor-n8n-workflow/blob/main/examples/real-run.json): five real rows from the live Actor run on 19 December 2026
+
+## Links
+
+- Rightmove Rent & Price Change Monitor Actor: https://apify.com/benthepythondev/rightmove-price-monitor
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- Apify pay-per-event docs: https://docs.apify.com/actors/monetize/pay-per-event
+- Apify Store publishing terms: https://docs.apify.com/legal/store-publishing-terms-and-conditions
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions
+- Rightmove terms of use: https://www.rightmove.co.uk/this-site/terms-of-use.html

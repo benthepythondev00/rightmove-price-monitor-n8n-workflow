@@ -1,0 +1,52 @@
+{
+  "actor": "benthepythondev/rightmove-price-monitor",
+  "actor_id": "E8Bh19W3ldSN20uAw",
+  "name": "rightmove-price-monitor",
+  "title": "Rightmove Scraper: UK Rent & Price Change Monitor (No Login)",
+  "description": "Monitor Rightmove UK rentals and sales for new listings, price drops, price increases, and removed properties with persistent state. Returns price, price_change_pct, previous_price, beds, baths, availability, days_on_market, and url via batch runs or Standby HTTP API. No login.",
+  "categories": [
+    "REAL_ESTATE",
+    "AUTOMATION",
+    "AGENTS"
+  ],
+  "store_url": "https://apify.com/benthepythondev/rightmove-price-monitor",
+  "markdown_url": "https://apify.com/benthepythondev/rightmove-price-monitor.md",
+  "mcp_url": "https://mcp.apify.com/?tools=benthepythondev/rightmove-price-monitor",
+  "pricing_events": [
+    {
+      "event": "apify-actor-start",
+      "price_usd": 5e-05,
+      "title": "Actor Start",
+      "is_one_time": true
+    },
+    {
+      "event": "apify-default-dataset-item",
+      "price_usd": 0.002,
+      "title": "result",
+      "is_one_time": false
+    }
+  ],
+  "upcoming_pricing": {
+    "starts_at": "2026-12-25T20:14:18Z",
+    "events": [
+      {
+        "event": "apify-actor-start",
+        "price_usd": 0.005,
+        "title": "Actor Start",
+        "is_one_time": true
+      },
+      {
+        "event": "monitor-event",
+        "price_usd": 0.0015,
+        "title": "Monitor Event / Listing",
+        "is_one_time": false
+      }
+    ]
+  },
+  "stats": {
+    "total_runs": 201,
+    "total_users": 2,
+    "monthly_users": 0
+  },
+  "generated_from": "https://api.apify.com/v2/acts/benthepythondev~rightmove-price-monitor"
+}

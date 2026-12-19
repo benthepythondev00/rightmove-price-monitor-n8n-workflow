@@ -1,0 +1,8 @@
+{
+  "locations": [
+    "Manchester"
+  ],
+  "listingType": "rent",
+  "maxListings": 5,
+  "monitorId": "n8n-example-watch"
+}

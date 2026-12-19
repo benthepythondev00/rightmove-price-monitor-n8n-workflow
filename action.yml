@@ -1,0 +1,123 @@
+name: Rightmove UK Rent and Price Watch
+description: Run the Rightmove Rent & Price Change Monitor Apify Actor and save new, price-drop, price-increase and removed listings plus a plain-text digest.
+author: benthepythondev
+branding:
+  icon: home
+  color: blue
+inputs:
+  apify_token:
+    description: Apify API token with permission to run Actors.
+    required: true
+  locations:
+    description: UK towns, cities, postcodes, outcodes or Rightmove IDs separated by commas, semicolons or new lines. Maximum 20.
+    required: false
+    default: "Manchester"
+  search_urls:
+    description: Optional rightmove.co.uk search URLs separated by semicolons or new lines, with browser filters preserved. Maximum 20.
+    required: false
+    default: ""
+  listing_type:
+    description: rent for GBP per month rents or sale for GBP asking prices.
+    required: false
+    default: "rent"
+  max_listings:
+    description: Maximum active listings scanned per location or URL, from 1 to 2000.
+    required: false
+    default: "50"
+  min_price:
+    description: Minimum price in GBP, or 0 for no lower bound.
+    required: false
+    default: "0"
+  max_price:
+    description: Maximum price in GBP, or 0 for no upper bound.
+    required: false
+    default: "2500"
+  min_beds:
+    description: Minimum bedrooms, or 0 for no lower bound.
+    required: false
+    default: "2"
+  max_beds:
+    description: Maximum bedrooms, or 0 for no upper bound.
+    required: false
+    default: "0"
+  monitor_id:
+    description: Stable watch name used by the Actor Key-Value Store for cross-run change detection. Leave empty to derive from the search.
+    required: false
+    default: "manchester-2bed-rent"
+  event_types:
+    description: Comma-separated events to emit, any of new, price_drop, price_increase and removed.
+    required: false
+    default: "new,price_drop,removed"
+  min_price_drop_pct:
+    description: Minimum percentage drop required for price_drop alerts, from 0 to 99.
+    required: false
+    default: "5"
+  track_removed:
+    description: Emit removed events when a complete, non-truncated scan no longer finds a tracked listing.
+    required: false
+    default: "true"
+  first_run_mode:
+    description: seedOnly saves the first baseline with no listing charges; emitAll reports every active listing as new.
+    required: false
+    default: "seedOnly"
+  output_path:
+    description: File path for the JSON array of new and changed listing rows.
+    required: false
+    default: rightmove-listings.json
+  digest_path:
+    description: File path for the plain-text digest.
+    required: false
+    default: rightmove-listings-digest.txt
+outputs:
+  count:
+    description: Number of emitted listing change rows.
+    value: ${{ steps.run.outputs.count }}
+  price_drop_count:
+    description: Number of price_drop events.
+    value: ${{ steps.run.outputs.price_drop_count }}
+  new_count:
+    description: Number of new listing events.
+    value: ${{ steps.run.outputs.new_count }}
+  price_increase_count:
+    description: Number of price_increase events.
+    value: ${{ steps.run.outputs.price_increase_count }}
+  removed_count:
+    description: Number of removed listing events.
+    value: ${{ steps.run.outputs.removed_count }}
+  subject:
+    description: One-line subject summary for Slack or email.
+    value: ${{ steps.run.outputs.subject }}
+  digest:
+    description: Plain-text digest of new and changed listings, ready for Slack or email.
+    value: ${{ steps.run.outputs.digest }}
+  output_path:
+    description: Path of the written JSON file.
+    value: ${{ steps.run.outputs.output_path }}
+  digest_path:
+    description: Path of the written digest file.
+    value: ${{ steps.run.outputs.digest_path }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        RIGHTMOVE_LOCATIONS: ${{ inputs.locations }}
+        RIGHTMOVE_SEARCH_URLS: ${{ inputs.search_urls }}
+        RIGHTMOVE_LISTING_TYPE: ${{ inputs.listing_type }}
+        RIGHTMOVE_MAX_LISTINGS: ${{ inputs.max_listings }}
+        RIGHTMOVE_MIN_PRICE: ${{ inputs.min_price }}
+        RIGHTMOVE_MAX_PRICE: ${{ inputs.max_price }}
+        RIGHTMOVE_MIN_BEDS: ${{ inputs.min_beds }}
+        RIGHTMOVE_MAX_BEDS: ${{ inputs.max_beds }}
+        RIGHTMOVE_MONITOR_ID: ${{ inputs.monitor_id }}
+        RIGHTMOVE_EVENT_TYPES: ${{ inputs.event_types }}
+        RIGHTMOVE_MIN_PRICE_DROP_PCT: ${{ inputs.min_price_drop_pct }}
+        RIGHTMOVE_TRACK_REMOVED: ${{ inputs.track_removed }}
+        RIGHTMOVE_FIRST_RUN_MODE: ${{ inputs.first_run_mode }}
+      run: |
+        python3 "${{ github.action_path }}/scripts/run_rightmove_watch.py" \
+          --output "${{ inputs.output_path }}" \
+          --digest-output "${{ inputs.digest_path }}" \
+          --github-output "$GITHUB_OUTPUT"
